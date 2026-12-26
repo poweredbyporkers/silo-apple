@@ -268,6 +268,17 @@ final class DirectionalPressGestureUIView: UIView, UIGestureRecognizerDelegate {
         isActive
     }
 
+    /// Up and Down judge a click by where focus was as it went down. A tap is
+    /// only recognized as the click ends, and the focus engine moves on the
+    /// way down: without this, the click that brought focus here would also
+    /// count as a click made here.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive press: UIPress) -> Bool {
+        switch gestureRecognizer.name {
+        case "silo.upPress", "silo.downPress": return isActive
+        default: return true
+        }
+    }
+
     func gestureRecognizer(
         _ gestureRecognizer: UIGestureRecognizer,
         shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
