@@ -41,6 +41,7 @@ struct TVLibraryCollectionsView: View {
             }
             .padding(.bottom, SiloTheme.largePadding)
         }
+        .modifier(TVTopMenuContentFade())
         .modifier(TVMenuEntryScroll(request: focusRequest, isTopMenuFocused: isTopMenuFocused, onReady: noteShellFocusRequest))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task {

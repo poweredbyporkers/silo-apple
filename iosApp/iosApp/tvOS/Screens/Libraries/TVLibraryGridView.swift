@@ -237,7 +237,22 @@ struct TVLibraryGridView: View {
             }
             .padding(.bottom, 48)
         }
+        // Embedded under the root top bar, fade posters out before they
+        // reach it. Pushed grid routes have no bar, so they scroll to the edge.
+        .modifier(TopMenuFadeIfEmbedded(isEmbedded: onTopMenuFocusRequest != nil))
         .modifier(TVMenuEntryScroll(request: focusRequest, isTopMenuFocused: isTopMenuFocused, onReady: noteShellFocusRequest))
+    }
+
+    private struct TopMenuFadeIfEmbedded: ViewModifier {
+        let isEmbedded: Bool
+
+        func body(content: Content) -> some View {
+            if isEmbedded {
+                content.modifier(TVTopMenuContentFade())
+            } else {
+                content
+            }
+        }
     }
 
     // MARK: - Focus routing

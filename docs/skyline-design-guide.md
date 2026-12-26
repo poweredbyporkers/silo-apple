@@ -208,7 +208,10 @@ swaps the backdrop without a crossfade and uses a single sampled tint.
 - Scroll behavior: bar stays mounted on root screens; when the user moves focus
   down into content, bar opacity drops to 70% (200 ms) and restores on re-entry.
   It is never hidden entirely on root screens; it does not exist on pushed
-  full-screen routes (detail/player).
+  full-screen routes (detail/player). Root grids with no hero behind the bar
+  (library Browse, Collections) fade their scrolling content to clear from
+  y 196 up to the bar's bottom edge (y 120), so posters never show through
+  the transparent bar (`TVTopMenuContentFade`).
 - The avatar is a 52 px circle with the profile color/initial ("A" in mockups).
 
 **Tab states** (capsule, padding 11 vert × 26 horiz):

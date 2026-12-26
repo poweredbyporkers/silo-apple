@@ -35,6 +35,36 @@ enum TVTopMenuLayout {
     /// Vertical clearance needed when a root tvOS page does not render a
     /// full-bleed hero behind the custom top menu.
     static let contentTopInset: CGFloat = 188
+
+    /// Bottom edge of the bar row (§5.1: top 56 + height 64). Scrolling
+    /// content is fully faded out above this line.
+    static let barBottom: CGFloat = 120
+    /// Where scrolling content under the bar becomes fully opaque again.
+    /// Sits above `SiloTheme.Skyline.libraryContentTopInset` so the first
+    /// row and its focus lift stay untouched at rest.
+    static let contentFadeEnd: CGFloat = 196
+}
+
+/// Fades a root page's scrolling content out as it rises toward the
+/// transparent top bar, so posters never slide visibly underneath the tabs.
+/// Apply to the scroll view of root grids that have no hero behind the bar.
+struct TVTopMenuContentFade: ViewModifier {
+    func body(content: Content) -> some View {
+        content.mask {
+            VStack(spacing: 0) {
+                Color.clear
+                    .frame(height: TVTopMenuLayout.barBottom)
+                LinearGradient(
+                    colors: [.clear, .black],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: TVTopMenuLayout.contentFadeEnd - TVTopMenuLayout.barBottom)
+                Color.black
+            }
+            .ignoresSafeArea()
+        }
+    }
 }
 
 /// Publishes the on-screen bounds of each panel-bearing bar element so the
