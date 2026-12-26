@@ -62,6 +62,10 @@ struct TVAlphabetRail: View {
         // rail width (§4.2 acceptance: no drift animations).
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: isExpanded)
         .focusSection()
+        // Entering the rail lands on the current letter, or All when there is
+        // no filter. Without this, entry picks the letter nearest the focused
+        // poster, which in the collapsed rail is the same one every time.
+        .defaultFocus($focusedLetter, selected ?? Self.allEntry, priority: .userInitiated)
     }
 
     private var letters: [String] {
