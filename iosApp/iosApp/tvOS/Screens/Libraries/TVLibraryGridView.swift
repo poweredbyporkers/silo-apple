@@ -40,6 +40,10 @@ struct TVLibraryGridView: View {
     @State private var gridFocusRequest = 0
     @State private var lastShellFocusRequest = 0
     @State private var shuffleLauncher = ShuffleLauncher()
+    /// Where the poster grid starts, below the header and Sort row. The
+    /// letter rail starts here too, so each letter sits level with a row of
+    /// posters and Left always lands on one.
+    @State private var gridTop: CGFloat = 0
 
     @Environment(AppRouter.self) private var router
     @Environment(\.locale) private var locale
@@ -107,6 +111,7 @@ struct TVLibraryGridView: View {
                     Task { await viewModel.jumpToPrefix(prefix) }
                 }
                 .frame(width: SiloTheme.safePadding)
+                .padding(.top, gridTop)
             }
         }
         .environment(\.browseLibraryId, libraryId)
@@ -163,7 +168,7 @@ struct TVLibraryGridView: View {
 
     private var gridColumn: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 32) {
+            VStack(alignment: .leading, spacing: Self.sectionSpacing) {
                 if showsHeader {
                     header
                         .padding(.horizontal, SiloTheme.safePadding)
@@ -189,6 +194,12 @@ struct TVLibraryGridView: View {
                 )
                 .padding(.horizontal, SiloTheme.safePadding)
                 .shuffleFailureAlert(shuffleLauncher)
+                // Measured in the content, so scrolling doesn't move it.
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.frame(in: .named(Self.contentSpace)).maxY + Self.sectionSpacing
+                } action: { top in
+                    if abs(top - gridTop) >= 1 { gridTop = top }
+                }
 
                 if viewModel.items.isEmpty && viewModel.isLoading {
                     LazyVGrid(
@@ -235,10 +246,14 @@ struct TVLibraryGridView: View {
                     .padding(.horizontal, SiloTheme.safePadding)
                 }
             }
+            .coordinateSpace(.named(Self.contentSpace))
             .padding(.bottom, 48)
         }
         .modifier(TVMenuEntryScroll(request: focusRequest, isTopMenuFocused: isTopMenuFocused, onReady: noteShellFocusRequest))
     }
+
+    private static let sectionSpacing: CGFloat = 32
+    private static let contentSpace = "TVLibraryGridView.content"
 
     // MARK: - Focus routing
 
