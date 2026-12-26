@@ -56,6 +56,9 @@ struct TVPressCaptureView: UIViewRepresentable {
 /// observe the remote press while SwiftUI keeps rendering the focused scrubber.
 struct TVDirectionalPressGestureView: UIViewRepresentable {
     var isActive: Bool
+    /// The arrows to observe. Up and Down are observed without cancelling the
+    /// press, so the focus engine still makes its own move.
+    var directions: [TVPressCaptureView.ArrowDirection] = [.left, .right]
     var onArrowTap: (TVPressCaptureView.ArrowDirection) -> Void = { _ in }
     var onArrowHoldBegin: (TVPressCaptureView.ArrowDirection) -> Void = { _ in }
 
@@ -71,6 +74,7 @@ struct TVDirectionalPressGestureView: UIViewRepresentable {
 
     private func apply(to view: DirectionalPressGestureUIView) {
         view.isActive = isActive
+        view.directions = directions
         view.onArrowTap = onArrowTap
         view.onArrowHoldBegin = onArrowHoldBegin
     }
@@ -188,6 +192,8 @@ final class PanCaptureUIView: UIView, UIGestureRecognizerDelegate {
 
 final class DirectionalPressGestureUIView: UIView, UIGestureRecognizerDelegate {
     var isActive: Bool = false
+    /// Read when the recognizers attach to the window.
+    var directions: [TVPressCaptureView.ArrowDirection] = [.left, .right]
     var onArrowTap: (TVPressCaptureView.ArrowDirection) -> Void = { _ in }
     var onArrowHoldBegin: (TVPressCaptureView.ArrowDirection) -> Void = { _ in }
 
@@ -216,17 +222,20 @@ final class DirectionalPressGestureUIView: UIView, UIGestureRecognizerDelegate {
         detachRecognizers()
         attachedWindow = window
 
-        for direction in [TVPressCaptureView.ArrowDirection.left, .right] {
+        for direction in directions {
             let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap(_:)))
             tap.allowedPressTypes = [NSNumber(value: pressType(for: direction).rawValue)]
             tap.delegate = self
             tap.name = gestureName(for: direction)
+            // Up and Down only observe: the focus engine keeps its own move.
+            if direction == .up || direction == .down { tap.cancelsTouchesInView = false }
 
             let hold = UILongPressGestureRecognizer(target: self, action: #selector(handleHold(_:)))
             hold.allowedPressTypes = [NSNumber(value: pressType(for: direction).rawValue)]
             hold.minimumPressDuration = Self.holdThreshold
             hold.delegate = self
             hold.name = gestureName(for: direction)
+            if direction == .up || direction == .down { hold.cancelsTouchesInView = false }
 
             tap.require(toFail: hold)
             window.addGestureRecognizer(tap)
@@ -270,7 +279,8 @@ final class DirectionalPressGestureUIView: UIView, UIGestureRecognizerDelegate {
         switch direction {
         case .left: return "silo.leftPress"
         case .right: return "silo.rightPress"
-        case .up, .down: return "silo.otherPress"
+        case .up: return "silo.upPress"
+        case .down: return "silo.downPress"
         }
     }
 
@@ -278,6 +288,8 @@ final class DirectionalPressGestureUIView: UIView, UIGestureRecognizerDelegate {
         switch recognizer.name {
         case "silo.leftPress": return .left
         case "silo.rightPress": return .right
+        case "silo.upPress": return .up
+        case "silo.downPress": return .down
         default: return nil
         }
     }

@@ -48,7 +48,6 @@ struct TVBrowseControlRow: View {
             }
             .buttonStyle(TVBrowseControlPillStyle())
             .focused($focusedControl, equals: .sort)
-            .onMoveCommand(perform: handleMove)
 
             Button(action: onFilter) {
                 HStack(spacing: 10) {
@@ -65,7 +64,6 @@ struct TVBrowseControlRow: View {
             }
             .buttonStyle(TVBrowseControlPillStyle(active: filterCount > 0))
             .focused($focusedControl, equals: .filter)
-            .onMoveCommand(perform: handleMove)
 
             if let onShuffle {
                 // Stays enabled while starting: a disabled button loses
@@ -79,12 +77,22 @@ struct TVBrowseControlRow: View {
                 }
                 .buttonStyle(TVBrowseControlPillStyle())
                 .focused($focusedControl, equals: .shuffle)
-                .onMoveCommand(perform: handleMove)
             }
 
             Spacer(minLength: 0)
         }
         .font(.system(size: 24, weight: .medium))
+        // Physical clicks only. A swipe along the row can end with a stray
+        // Up or Down move command, which would throw focus to the top menu
+        // or the first poster. Swipes still move focus natively.
+        .background {
+            TVDirectionalPressGestureView(
+                isActive: focusedControl != nil,
+                directions: [.up, .down],
+                onArrowTap: handlePress
+            )
+            .frame(width: 1, height: 1)
+        }
         .focusSection()
         .defaultFocus($focusedControl, lastControl, priority: .userInitiated)
         .onChange(of: focusedControl) { _, control in
@@ -100,18 +108,19 @@ struct TVBrowseControlRow: View {
         focusedControl = .sort
     }
 
-    private func handleMove(_ direction: MoveCommandDirection) {
+    /// Runs as the click ends, after the focus engine made its own move.
+    /// Cross the boundary only when the engine found nothing, or focus lands
+    /// twice for one press: Up to the top menu, Down to the grid.
+    private func handlePress(_ direction: TVPressCaptureView.ArrowDirection) {
+        let crossing: (() -> Void)?
         switch direction {
-        case .up:
-            onMoveUp?()
-        case .down:
-            // The engine moves to the card below first. Claim the grid only
-            // when it found none, or focus lands twice for one press.
-            DispatchQueue.main.async {
-                if focusedControl != nil { onMoveDown?() }
-            }
-        default:
-            break
+        case .up: crossing = onMoveUp
+        case .down: crossing = onMoveDown
+        case .left, .right: crossing = nil
+        }
+        guard let crossing else { return }
+        DispatchQueue.main.async {
+            if focusedControl != nil { crossing() }
         }
     }
 }

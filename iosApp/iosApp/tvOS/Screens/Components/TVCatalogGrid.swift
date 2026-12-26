@@ -33,6 +33,8 @@ struct TVCatalogGrid: View {
     var focusRequest: Int = 0
     var onRowVisibilityChange: ((Range<Int>, Bool) -> Void)? = nil
     var onUserStateChanged: ((BrowseItem, MediaItemUserState) -> Void)? = nil
+    /// The card that holds focus, or nil when focus leaves the grid.
+    var onFocusedItemChange: ((BrowseItem?) -> Void)? = nil
 
     @Namespace private var gridFocusNamespace
     @FocusState private var focusedItemId: String?
@@ -97,6 +99,10 @@ struct TVCatalogGrid: View {
         .onChange(of: focusRequest) { _, request in applyFocusRequest(request) }
         // Only the first item matters: a pending request lands once it exists.
         .onChange(of: items.first?.contentId) { _, _ in applyFocusRequest(focusRequest) }
+        .onChange(of: focusedItemId) { _, id in
+            guard let onFocusedItemChange else { return }
+            onFocusedItemChange(id.flatMap { id in items.first { $0.contentId == id } })
+        }
 
         if isLoading {
             HStack {

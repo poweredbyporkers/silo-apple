@@ -40,6 +40,9 @@ struct TVLibraryGridView: View {
     @State private var gridFocusRequest = 0
     @State private var lastShellFocusRequest = 0
     @State private var shuffleLauncher = ShuffleLauncher()
+    /// A poster holds focus. Up from any poster row lands on the row above or
+    /// the Sort row, never the top menu.
+    @State private var isPosterFocused = false
 
     @Environment(AppRouter.self) private var router
     @Environment(\.locale) private var locale
@@ -83,6 +86,9 @@ struct TVLibraryGridView: View {
         }
     }
 
+    /// Embedded as a library tab's Browse page, under the root top menu.
+    private var isEmbedded: Bool { onTopMenuFocusRequest != nil }
+
     /// A library shuffle has no media type, so the Movies or Series view of
     /// a mixed library would shuffle titles of both types.
     private var canShuffle: Bool {
@@ -110,6 +116,9 @@ struct TVLibraryGridView: View {
             }
         }
         .environment(\.browseLibraryId, libraryId)
+        // An Up from a poster that reaches the top menu outran the rows
+        // loading above it: the shell hands focus back, as it does on Home.
+        .preference(key: TVPageFocusBelowFirstRowKey.self, value: isEmbedded && isPosterFocused)
         .tvFocusCover(item: openPanel) { panel in
             ZStack {
                 Color.black.opacity(0.55).ignoresSafeArea()
@@ -230,7 +239,11 @@ struct TVLibraryGridView: View {
                         focusRequest: gridFocusRequest,
                         onRowVisibilityChange: { range, isVisible in
                             viewModel.setPosterRowVisibility(range, isVisible: isVisible)
-                        }
+                        },
+                        onFocusedItemChange: isEmbedded ? { item in
+                            let focused = item != nil
+                            if isPosterFocused != focused { isPosterFocused = focused }
+                        } : nil
                     )
                     .padding(.horizontal, SiloTheme.safePadding)
                 }
