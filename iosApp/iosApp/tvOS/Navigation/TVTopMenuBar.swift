@@ -40,9 +40,9 @@ enum TVTopMenuLayout {
     /// content is fully faded out above this line.
     static let barBottom: CGFloat = 120
     /// Where scrolling content under the bar becomes fully opaque again.
-    /// Sits above `SiloTheme.Skyline.libraryContentTopInset` so the first
-    /// row and its focus lift stay untouched at rest.
-    static let contentFadeEnd: CGFloat = 196
+    /// Sits above `contentTopInset` and `SiloTheme.Skyline.libraryContentTopInset`
+    /// so each page's first row and its focus lift stay untouched at rest.
+    static let contentFadeEnd: CGFloat = 180
 }
 
 /// Fades a root page's scrolling content out as it rises toward the

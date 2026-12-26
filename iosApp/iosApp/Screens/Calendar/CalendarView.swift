@@ -317,6 +317,7 @@ struct CalendarView: View {
                 .padding(.bottom, SiloTheme.largePadding)
                 .id(Self.topContentId)
             }
+            .modifier(TVTopMenuContentFade())
             .modifier(TVMenuEntryScroll(request: focusRequest, isTopMenuFocused: isTopMenuFocused) { entryFocusRequest = $0 })
         }
     }
