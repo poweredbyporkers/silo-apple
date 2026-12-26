@@ -182,11 +182,15 @@ struct TVCatalogGridRows<Item: Identifiable, Card: View>: View {
     var body: some View {
         // Build the entry row eagerly so focus can reach it from an earlier
         // section, even when it starts just below the scroll view's edge.
+        // No spacing between rows: each row after the first carries it as top
+        // padding inside its focus section, so the sections meet. A gap
+        // between them belongs to no row, and Left from the letter rail at
+        // that height finds no row and can land on the top menu instead.
         if !items.isEmpty {
-            VStack(alignment: .leading, spacing: rowSpacing) {
+            VStack(alignment: .leading, spacing: 0) {
                 row(start: 0)
                 if items.count > columnCount {
-                    LazyVStack(alignment: .leading, spacing: rowSpacing) {
+                    LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(Array(stride(from: columnCount, to: items.count, by: columnCount)), id: \.self) { start in
                             row(start: start)
                         }
@@ -208,6 +212,7 @@ struct TVCatalogGridRows<Item: Identifiable, Card: View>: View {
             }
         }
         .frame(maxWidth: .infinity)
+        .padding(.top, start == 0 ? 0 : rowSpacing)
         .focusSection()
         .onScrollVisibilityChange(threshold: 0.01) { isVisible in
             onRowVisibilityChange?(start..<end, isVisible)
